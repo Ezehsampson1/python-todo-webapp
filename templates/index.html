@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Todo App</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #1a202c;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: #718096;
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+    }
+
+    /* ── Input bar ── */
+    .input-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .input-bar input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fff;
+      color: #1a202c;
+    }
+
+    .input-bar input:focus { border-color: #667eea; }
+
+    .input-bar button {
+      padding: 12px 20px;
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    .input-bar button:hover { background: #5a67d8; }
+
+    /* ── Filter tabs ── */
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      padding: 6px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 20px;
+      background: #fff;
+      color: #718096;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      background: #667eea;
+      border-color: #667eea;
+      color: #fff;
+    }
+
+    /* ── Stats bar ── */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #718096;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      color: #e53e3e;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .clear-btn:hover { text-decoration: underline; }
+
+    /* ── Todo list ── */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .todo-item {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      transition: box-shadow 0.2s, opacity 0.2s;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .todo-item:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .todo-item.completed { opacity: 0.6; }
+
+    /* Custom checkbox */
+    .todo-check {
+      width: 22px;
+      height: 22px;
+      border: 2px solid #cbd5e0;
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .todo-check.checked {
+      background: #48bb78;
+      border-color: #48bb78;
+    }
+
+    .todo-check.checked::after {
+      content: '';
+      width: 6px;
+      height: 10px;
+      border: 2px solid #fff;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg) translateY(-1px);
+      display: block;
+    }
+
+    /* Title */
+    .todo-title {
+      flex: 1;
+      font-size: 0.95rem;
+      color: #2d3748;
+      outline: none;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      cursor: text;
+    }
+
+    .todo-title.done { text-decoration: line-through; color: #a0aec0; }
+
+    .todo-title[contenteditable="true"]:focus {
+      background: #f7fafc;
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    .todo-date {
+      font-size: 0.75rem;
+      color: #cbd5e0;
+      white-space: nowrap;
+    }
+
+    /* Action buttons */
+    .todo-actions {
+      display: flex;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .todo-item:hover .todo-actions { opacity: 1; }
+
+    .action-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .edit-btn  { background: #ebf4ff; color: #3182ce; }
+    .edit-btn:hover  { background: #bee3f8; }
+    .save-btn  { background: #f0fff4; color: #38a169; display: none; }
+    .save-btn:hover  { background: #c6f6d5; }
+    .delete-btn { background: #fff5f5; color: #e53e3e; }
+    .delete-btn:hover { background: #fed7d7; }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 48px 0;
+      color: #a0aec0;
+    }
+
+    .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty p { font-size: 0.95rem; }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #2d3748;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: #38a169; }
+    .toast.error   { background: #e53e3e; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>📝 My Todos</h1>
+  <p class="subtitle">Stay organised, get things done.</p>
+
+  <!-- Add Todo -->
+  <div class="input-bar">
+    <input type="text" id="new-todo" placeholder="Add a new task..." maxlength="200"/>
+    <button onclick="createTodo()">+ Add Task</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('active', this)">Active</button>
+    <button class="filter-btn" onclick="setFilter('completed', this)">Completed</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <span id="stats-label">0 tasks</span>
+    <button class="clear-btn" onclick="clearCompleted()">Clear completed</button>
+  </div>
+
+  <!-- List -->
+  <div class="todo-list" id="todo-list"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  let todos = [];
+  let currentFilter = 'all';
+
+  // ── API helpers ──────────────────────────────────────────────
+  async function api(method, path, body = null) {
+    const opts = {
+      method,
+      headers: { 'Content-Type': 'application/json' }
+    };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(path, opts);
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+
+  // ── Load todos ───────────────────────────────────────────────
+  async function loadTodos() {
+    try {
+      todos = await api('GET', '/todos');
+      render();
+    } catch (e) {
+      showToast('Failed to load todos', 'error');
+    }
+  }
+
+  // ── Create ───────────────────────────────────────────────────
+  async function createTodo() {
+    const input = document.getElementById('new-todo');
+    const title = input.value.trim();
+    if (!title) { input.focus(); return; }
+    try {
+      const todo = await api('POST', '/todos', { title });
+      todos.unshift(todo);
+      input.value = '';
+      render();
+      showToast('Task added!', 'success');
+    } catch (e) {
+      showToast('Failed to add task', 'error');
+    }
+  }
+
+  // ── Toggle complete ──────────────────────────────────────────
+  async function toggleTodo(id) {
+    const todo = todos.find(t => t.id === id);
+    if (!todo) return;
+    try {
+      const updated = await api('PUT', `/todos/${id}`, { completed: !todo.completed });
+      Object.assign(todo, updated);
+      render();
+    } catch (e) {
+      showToast('Failed to update task', 'error');
+    }
+  }
+
+  // ── Edit ─────────────────────────────────────────────────────
+  function startEdit(id) {
+    const item  = document.querySelector(`[data-id="${id}"]`);
+    const title = item.querySelector('.todo-title');
+    const edit  = item.querySelector('.edit-btn');
+    const save  = item.querySelector('.save-btn');
+    title.contentEditable = 'true';
+    title.focus();
+    edit.style.display = 'none';
+    save.style.display = 'flex';
+    // place cursor at end
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    range.collapse(false);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  }
+
+  async function saveEdit(id) {
+    const item  = document.querySelector(`[data-id="${id}"]`);
+    const title = item.querySelector('.todo-title');
+    const newTitle = title.innerText.trim();
+    if (!newTitle) { showToast('Title cannot be empty', 'error'); return; }
+    try {
+      const updated = await api('PUT', `/todos/${id}`, { title: newTitle });
+      const todo = todos.find(t => t.id === id);
+      Object.assign(todo, updated);
+      render();
+      showToast('Task updated!', 'success');
+    } catch (e) {
+      showToast('Failed to update task', 'error');
+    }
+  }
+
+  // ── Delete ───────────────────────────────────────────────────
+  async function deleteTodo(id) {
+    try {
+      await api('DELETE', `/todos/${id}`);
+      todos = todos.filter(t => t.id !== id);
+      render();
+      showToast('Task deleted', 'success');
+    } catch (e) {
+      showToast('Failed to delete task', 'error');
+    }
+  }
+
+  // ── Clear completed ──────────────────────────────────────────
+  async function clearCompleted() {
+    const completed = todos.filter(t => t.completed);
+    if (!completed.length) { showToast('No completed tasks to clear', ''); return; }
+    await Promise.all(completed.map(t => api('DELETE', `/todos/${t.id}`)));
+    todos = todos.filter(t => !t.completed);
+    render();
+    showToast(`Cleared ${completed.length} task(s)`, 'success');
+  }
+
+  // ── Filter ───────────────────────────────────────────────────
+  function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  // ── Render ───────────────────────────────────────────────────
+  function render() {
+    const list = document.getElementById('todo-list');
+    const filtered = todos.filter(t => {
+      if (currentFilter === 'active')    return !t.completed;
+      if (currentFilter === 'completed') return t.completed;
+      return true;
+    });
+
+    const active = todos.filter(t => !t.completed).length;
+    document.getElementById('stats-label').textContent =
+      `${active} task${active !== 1 ? 's' : ''} remaining`;
+
+    if (!filtered.length) {
+      list.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">✅</div>
+          <p>${currentFilter === 'completed' ? 'No completed tasks yet.' : 'No tasks here. Add one above!'}</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(t => `
+      <div class="todo-item ${t.completed ? 'completed' : ''}" data-id="${t.id}">
+        <div class="todo-check ${t.completed ? 'checked' : ''}" onclick="toggleTodo(${t.id})"></div>
+        <span class="todo-title ${t.completed ? 'done' : ''}">${escHtml(t.title)}</span>
+        <span class="todo-date">${t.created_at}</span>
+        <div class="todo-actions">
+          <button class="action-btn edit-btn"   onclick="startEdit(${t.id})"  title="Edit">✏️</button>
+          <button class="action-btn save-btn"   onclick="saveEdit(${t.id})"   title="Save">💾</button>
+          <button class="action-btn delete-btn" onclick="deleteTodo(${t.id})" title="Delete">🗑️</button>
+        </div>
+      </div>`).join('');
+  }
+
+  // ── Helpers ──────────────────────────────────────────────────
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // Enter key to add task
+  document.getElementById('new-todo').addEventListener('keydown', e => {
+    if (e.key === 'Enter') createTodo();
+  });
+
+  // Load on start
+  loadTodos();
+</script>
+</body>
+</html>
